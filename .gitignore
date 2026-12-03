@@ -1,0 +1,19 @@
+node_modules/
+tools/
+runtime/
+dist/
+dist-electron/
+release/
+.test-data/
+server-data/
+*.log
+.env
+.env.*
+
+# Local QA output and research notes (may contain IPs, paths or third-party material)
+docs/qa/
+docs/research/
+docs/QA-*.md
+docs/screenshots/design-*.png
+docs/screenshots/*failure*.png
+docs/screenshots/live-*.png

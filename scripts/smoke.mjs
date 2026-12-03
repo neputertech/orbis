@@ -1,0 +1,87 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import http from 'node:http';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { _electron as electron } from 'playwright-core';
+import electronPath from 'electron';
+
+const dataDir = path.resolve('.test-data/desktop-' + randomUUID());
+const outputDir = path.resolve('docs/screenshots'); fs.mkdirSync(outputDir, { recursive: true });
+const fixture = http.createServer((_req, res) => { res.setHeader('Content-Type', 'text/html'); res.end('<title>Orbis local desktop test</title><h1>Browser ready</h1>'); });
+await new Promise(resolve => fixture.listen(0, '127.0.0.1', resolve));
+const fixtureUrl = `http://127.0.0.1:${fixture.address().port}/`;
+let desktop;
+const logs = [];
+try {
+  desktop = await electron.launch({ executablePath: process.env.ORBIS_EXECUTABLE || electronPath, args: process.env.ORBIS_EXECUTABLE ? [] : ['.'], cwd: path.resolve('.'), env: { ...process.env, ORBIS_DATA_DIR: dataDir, ORBIS_TEST: '1' }, timeout: 45000 });
+  const page = await desktop.firstWindow();
+  page.on('pageerror', error => logs.push(String(error)));
+  page.on('console', message => { if (message.type() === 'error') logs.push(message.text()); });
+  await page.getByRole('heading', { name: /Browser profiles/ }).waitFor();
+  await page.waitForFunction(() => !!window.orbis);
+  const first = await page.evaluate(() => window.orbis.invoke('bootstrap'));
+  assert.equal(first.app.browserAvailable, true, 'Bundled browser must be discovered');
+  if (first.app.apiRunning) await page.evaluate(() => window.orbis.invoke('settings.save', { apiEnabled: false }));
+  await page.getByTestId('new-profile').click();
+  await page.getByRole('textbox', { name: 'Profile name', exact: true }).fill('Studio · Work');
+  await page.getByLabel('Profile group', { exact: true }).fill('My workspace');
+  await page.getByRole('textbox', { name: 'Profile tags', exact: true }).fill('Work, Research');
+  await page.getByRole('textbox', { name: 'Start pages', exact: true }).fill(fixtureUrl);
+  await page.getByRole('button', { name: 'Create profile', exact: true }).click();
+  await page.getByRole('button', { name: 'Studio · Work', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Launch Studio · Work', exact: true }).click();
+  await page.getByRole('button', { name: 'Stop Studio · Work', exact: true }).waitFor({ timeout: 40000 });
+  await page.getByRole('button', { name: 'Stop Studio · Work', exact: true }).click();
+  await page.getByRole('button', { name: 'Launch Studio · Work', exact: true }).waitFor({ timeout: 40000 });
+  await page.waitForFunction(() => !document.querySelector('button[aria-label="Launch Studio · Work"]')?.disabled);
+  const state = await page.evaluate(() => window.orbis.invoke('bootstrap')); assert.equal(state.profiles.length, 1);
+  const id = state.profiles[0].id;
+  await page.evaluate(async id => {
+    await window.orbis.invoke('profile.duplicate', { id });
+    await window.orbis.invoke('profile.save', { name: 'Personal · Everyday', group: 'Personal', tags: ['Personal'], color: '#6b68b1', startupUrls: [], platform: 'general', locale: 'en-US', timezone: 'Asia/Kathmandu' });
+  }, id);
+  await page.getByRole('button', { name: 'Personal · Everyday', exact: true }).waitFor();
+  for (const dismiss of await page.getByRole('button', { name: 'Dismiss notification', exact: true }).all()) await dismiss.click().catch(() => {});
+  await page.screenshot({ path: path.join(outputDir, 'orbis-profiles.png') });
+  await page.getByRole('button', { name: 'Proxies', exact: true }).click();
+  await page.getByRole('button', { name: 'Add proxy', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Proxy name', exact: true }).fill('Local test proxy');
+  await page.getByRole('textbox', { name: 'Proxy host', exact: true }).fill('127.0.0.1');
+  await page.getByRole('spinbutton', { name: 'Proxy port', exact: true }).fill('8899');
+  await page.getByRole('switch', { name: 'Verify after saving', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Add a proxy', exact: true }).getByRole('button', { name: 'Add proxy', exact: true }).click();
+  await page.getByRole('button', { name: 'Local test proxy', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Cloud sync', exact: true }).click();
+  await page.getByRole('heading', { name: /Cloud sync/, exact: true }).waitFor();
+  await page.screenshot({ path: path.join(outputDir, 'orbis-sync.png') });
+  await page.getByRole('button', { name: 'Developer API', exact: true }).click();
+  await page.getByRole('heading', { name: 'Developer API', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Reveal API token', exact: true }).click();
+  await page.waitForFunction(() => document.body.innerText.includes('orbis_'));
+  await page.getByRole('button', { name: 'Hide API token', exact: true }).click();
+  await page.screenshot({ path: path.join(outputDir, 'orbis-api.png') });
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Dark', exact: true }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+  await page.getByRole('button', { name: 'Light', exact: true }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+  await page.evaluate(id => window.orbis.invoke('profile.trash', { ids: [id] }), id);
+  await page.evaluate(id => window.orbis.invoke('profile.restore', { ids: [id] }), id);
+  const last = await page.evaluate(() => window.orbis.invoke('bootstrap'));
+  assert.equal(last.profiles.filter(p => !p.deletedAt).length, 3); assert.equal(last.proxies.length, 1);
+  assert.equal(logs.length, 0, `Renderer errors: ${logs.join('\n')}`);
+  await desktop.close(); desktop = null;
+  const reopened = await electron.launch({ executablePath: process.env.ORBIS_EXECUTABLE || electronPath, args: process.env.ORBIS_EXECUTABLE ? [] : ['.'], cwd: path.resolve('.'), env: { ...process.env, ORBIS_DATA_DIR: dataDir, ORBIS_TEST: '1' } });
+  desktop = reopened; const reopenedPage = await reopened.firstWindow(); await reopenedPage.waitForFunction(() => !!window.orbis);
+  const saved = await reopenedPage.evaluate(() => window.orbis.invoke('bootstrap'));
+  assert.equal(saved.profiles.length, 3); assert.equal(saved.proxies.length, 1);
+  console.log('PASS: Desktop UI profile create/launch/stop, proxies, sync/API views, token reveal, theme, trash/restore, persisted restart, no renderer errors.');
+  console.log('Screenshots: docs/screenshots/orbis-profiles.png, orbis-sync.png, orbis-api.png');
+} catch (error) {
+  if (desktop) { try { const page = await desktop.firstWindow(); console.log(await page.locator('body').innerText()); await page.screenshot({ path: path.join(outputDir, 'smoke-failure.png') }); } catch {} }
+  throw error;
+} finally {
+  await desktop?.close().catch(() => {});
+  fixture.closeAllConnections(); await new Promise(resolve => fixture.close(resolve));
+}

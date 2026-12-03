@@ -1,0 +1,144 @@
+{
+  "name": "orbis-browser",
+  "version": "0.7.0",
+  "private": true,
+  "description": "Orbis: an open-source desktop workspace for independent browser profiles",
+  "author": "Neputer Tech (https://neputer.com)",
+  "license": "AGPL-3.0-only",
+  "homepage": "https://github.com/neputertech/orbis#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/neputertech/orbis.git"
+  },
+  "bugs": {
+    "url": "https://github.com/neputertech/orbis/issues"
+  },
+  "main": "dist-electron/main.cjs",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "tsc --noEmit && vite build && node scripts/build-electron.mjs",
+    "start": "electron .",
+    "test": "tsx --test --test-concurrency=1 tests/*.test.ts",
+    "test:desktop": "node scripts/smoke.mjs",
+    "test:design": "node scripts/design-smoke.mjs",
+    "test:features": "node scripts/features-smoke.mjs",
+    "test:proxy": "node scripts/proxy-smoke.mjs",
+    "test:proxy:live": "node scripts/live-proxy-smoke.mjs",
+    "browser:install": "node scripts/install-browser.mjs",
+    "dist:win": "npm run build && node scripts/check-release-inputs.mjs && electron-builder --win nsis --x64",
+    "dist:portable": "npm run build && node scripts/check-release-inputs.mjs && electron-builder --win portable --x64",
+    "dist:mac": "npm run build && electron-builder --mac",
+    "dist:linux": "npm run build && electron-builder --linux",
+    "sync:server": "node server/sync-server.mjs",
+    "browser:fingerprint": "node scripts/install-fingerprint-engine.mjs",
+    "test:fingerprint": "tsx scripts/native-fingerprint-audit.mts",
+    "test:advanced": "node scripts/advanced-profile-smoke.mjs",
+    "test:workflows": "node scripts/workflows-smoke.mjs",
+    "test:store": "node scripts/store-smoke.mjs",
+    "browser:extended": "node scripts/install-extended-engine.mjs",
+    "test:storage": "tsx scripts/storage-compatibility-audit.mts",
+    "test:extended": "tsx scripts/extended-native-audit.mts",
+    "test:automation": "node scripts/automation-smoke.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "adm-zip": "^0.5.16",
+    "lucide-react": "^0.468.0",
+    "playwright-core": "^1.56.1",
+    "proxy-chain": "^2.7.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "ssh2": "^1.17.0",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
+    "@peculiar/x509": "^3.1.0",
+    "@types/adm-zip": "^0.5.7",
+    "@types/node": "^24.10.0",
+    "@types/react": "^19.2.2",
+    "@types/react-dom": "^19.2.2",
+    "@types/ssh2": "^1.15.6",
+    "@vitejs/plugin-react": "^5.1.0",
+    "electron": "^42.0.0",
+    "electron-builder": "^26.0.12",
+    "esbuild": "^0.25.12",
+    "pe-library": "0.4.1",
+    "reflect-metadata": "^0.2.2",
+    "resedit": "1.7.2",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.2"
+  },
+  "build": {
+    "appId": "app.orbis.browser",
+    "productName": "Orbis",
+    "copyright": "Copyright (c) 2026 Neputer Tech and Orbis contributors",
+    "asar": true,
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "assets/**/*",
+      "build/icon.*",
+      "LICENSE",
+      "THIRD_PARTY_NOTICES.md",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "runtime/browser",
+        "to": "browser",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "runtime/fingerprint",
+        "to": "fingerprint",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "runtime/fingerprint-extended",
+        "to": "fingerprint-extended",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "Orbis-${version}-Windows-${arch}-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Network",
+      "icon": "build/icon.png"
+    }
+  }
+}

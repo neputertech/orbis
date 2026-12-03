@@ -1,0 +1,6 @@
+import type { CSSProperties, ReactNode } from 'react';
+function inline(text:string):ReactNode[]{return text.split(/(\*\*[^*]+\*\*|_[^_]+_|`[^`]+`)/g).map((part,i)=>part.startsWith('**')?<strong key={i}>{part.slice(2,-2)}</strong>:part.startsWith('_')?<em key={i}>{part.slice(1,-1)}</em>:part.startsWith('`')?<code key={i}>{part.slice(1,-1)}</code>:part);}
+/** No HTML interpretation, image loading, link navigation or script execution. */
+export default function RichNote({text,format='plain',color='#ed6868',style='plain'}:{text:string;format?:'plain'|'markdown';color?:string;style?:'plain'|'tint'|'solid'}){
+  return <div className={`rich-note note-${style}`} style={{'--note-color':color} as CSSProperties}>{format==='plain'?<p>{text}</p>:text.split('\n').map((line,i)=>{if(/^### /.test(line))return <h5 key={i}>{inline(line.slice(4))}</h5>;if(/^## /.test(line))return <h4 key={i}>{inline(line.slice(3))}</h4>;if(/^# /.test(line))return <h3 key={i}>{inline(line.slice(2))}</h3>;if(/^- \[[ x]\] /.test(line))return <p className="note-list-item" key={i}>{line[3]==='x'?'☑':'☐'} {inline(line.slice(6))}</p>;if(/^[-*] /.test(line))return <p className="note-list-item" key={i}>• {inline(line.slice(2))}</p>;return <p key={i}>{inline(line)||'\u00a0'}</p>;})}</div>;
+}

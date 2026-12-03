@@ -1,0 +1,50 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Remove proxy credentials, cookies, tokens and other private data** from anything you paste.
+        Security problems go through [private reporting](https://github.com/neputertech/orbis/security/advisories/new), not here.
+  - type: input
+    id: version
+    attributes:
+      label: Orbis version
+      placeholder: "0.7.0 (shown at the bottom right of the app)"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: Windows 11 23H2
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Profiles, Fingerprint, Proxies, Extensions, Cloud sync, Automation, API / MCP, Installer, Other]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and what happened instead
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Activity history entries, error messages or screenshots (with private data removed).

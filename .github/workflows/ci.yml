@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Cache browser engines
+        uses: actions/cache@v4
+        with:
+          path: |
+            runtime
+            tools/engine-research/downloads
+          key: engines-${{ runner.os }}-${{ hashFiles('package-lock.json', 'scripts/install-*.mjs') }}
+
+      - name: Install browser engines
+        run: |
+          if (-not (Test-Path runtime/browser)) { npm run browser:install }
+          if (-not (Test-Path runtime/fingerprint/orbis-engine.json)) { npm run browser:fingerprint }
+
+      - name: Type-check and build
+        run: npm run build
+
+      - name: Unit and headless-browser tests
+        run: npm test
