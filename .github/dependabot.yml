@@ -1,14 +1,23 @@
 version: 2
 updates:
+  # Minor and patch updates arrive as one weekly PR. Major upgrades (Electron, TypeScript, Vite, ...)
+  # are done by hand, because they need the desktop and fingerprint test suites, not only CI.
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      - dependency-name: '*'
+        update-types: [version-update:semver-major]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
