@@ -60,7 +60,7 @@
     "@types/react-dom": "^19.2.2",
     "@types/ssh2": "^1.15.6",
     "@vitejs/plugin-react": "^5.1.0",
-    "electron": "^42.0.0",
+    "electron": "^45.5.0",
     "electron-builder": "^26.0.12",
     "esbuild": "^0.25.12",
     "pe-library": "0.4.1",
