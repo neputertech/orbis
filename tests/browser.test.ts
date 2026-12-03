@@ -42,8 +42,10 @@ test('Chromium profiles isolate and persist cookies, restore portable state, loa
     await pageA.evaluate(() => { document.cookie = 'identity=alpha; max-age=86400; path=/'; localStorage.setItem('workspace', 'alpha'); });
     await pageA.getByRole('link', { name: 'Download fixture' }).click();
     const savedDownload = path.join(root, 'downloads', first.id, 'orbis-fixture.txt');
-    for (let i = 0; i < 200 && (!fs.existsSync(savedDownload) || fs.readFileSync(savedDownload, 'utf8') !== 'Persistent download fixture'); i++) await new Promise(resolve => setTimeout(resolve, 30));
-    assert.equal(fs.readFileSync(savedDownload, 'utf8'), 'Persistent download fixture');
+    // Chromium may still hold the file open (EBUSY on Windows) right after the download finishes.
+    const readDownload = () => { try { return fs.readFileSync(savedDownload, 'utf8'); } catch { return null; } };
+    for (let i = 0; i < 200 && readDownload() !== 'Persistent download fixture'; i++) await new Promise(resolve => setTimeout(resolve, 30));
+    assert.equal(readDownload(), 'Persistent download fixture');
     const infoB = await manager.start(second, null, [], { headless: true });
     connectionB = await chromium.connectOverCDP(infoB.endpoint!); const pageB = connectionB.contexts()[0].pages()[0];
     assert.equal(await pageB.evaluate(() => document.cookie), ''); assert.equal(await pageB.evaluate(() => localStorage.getItem('workspace')), null);

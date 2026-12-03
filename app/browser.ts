@@ -203,6 +203,8 @@ export class BrowserManager implements BrowserAdapter {
       // Workspace-wide browser behavior (Settings → Browser profiles).
       if(options?.disableImages)args.push('--blink-settings=imagesEnabled=false');
       if(options?.disableGpu)args.push('--disable-gpu');
+      // Test runs only: extra switches, e.g. software WebGL on GPU-less CI machines.
+      if(process.env.ORBIS_TEST==='1'&&process.env.ORBIS_TEST_BROWSER_ARGS)args.push(...process.env.ORBIS_TEST_BROWSER_ARGS.split(/\s+/).filter(Boolean));
       // Keeps the browser process alive with no windows so a new tab can replace the last one.
       if(options?.keepOpenOnLastTab&&!options.headless)args.push('--keep-alive-for-test');
       if (extensions.length) {
