@@ -26,7 +26,7 @@ function probe(){
   return {marker:g[Symbol.for('Orbis.realmAdapter.v1')]===true,symbols:Object.getOwnPropertySymbols(g).map(s=>Symbol.keyFor(s)).filter(Boolean),direct:[...direct],packed:[...packed],copied:[...copied],invalid:[...invalid],invalidError:gl.getError()};
 }
 
-test('independent WebGL noise covers typed arrays, packed buffers, copied buffers, offsets and workers without a page marker',{timeout:90000},async()=>{
+test('independent WebGL noise covers typed arrays, packed buffers, copied buffers, offsets and workers without a page marker',{timeout:90000},async(t)=>{
   const expression=`(()=>{const __name=(fn)=>fn;return (${probe.toString()})()})()`;
   const server=http.createServer((req,res)=>{res.setHeader('Content-Type',req.url==='/worker.js'?'text/javascript':'text/html');res.end(req.url==='/worker.js'?`postMessage(${expression});`:'<!doctype html><title>Readback QA</title>');});
   await new Promise<void>(r=>server.listen(0,'127.0.0.1',r));const url=`http://127.0.0.1:${(server.address() as any).port}`;
@@ -38,7 +38,9 @@ test('independent WebGL noise covers typed arrays, packed buffers, copied buffer
     const runtime=await manager.start(p,null,[],{headless:true});const client=await chromium.connectOverCDP(runtime.endpoint!,{noDefaults:true});
     try{
       const page=client.contexts()[0].pages().find(p=>p.url().startsWith(url))!;
-      const main:any=await page.evaluate(expression);
+      // GPU-less CI machines may offer no WebGL2 at all; this test still runs in full on real hardware.
+      const main:any=await page.evaluate(expression).catch(error=>{if(process.env.CI&&/WebGL2 unavailable/.test(String(error)))return null;throw error;});
+      if(!main){t.skip('WebGL2 is not available on this CI machine (no GPU)');return;}
       const worker:any=await page.evaluate(()=>new Promise((resolve,reject)=>{const w=new Worker('/worker.js');w.onmessage=e=>{resolve(e.data);w.terminate();};w.onerror=reject;}));
       for(const value of [main,worker]){assert.equal(value.marker,false);assert.ok(!value.symbols.some((s:string)=>s.includes('Orbis')));assert.deepEqual(value.direct,value.packed);assert.deepEqual(value.packed,value.copied);assert.ok(value.invalid.every((v:number)=>v===77));assert.notEqual(value.invalidError,0);}
       assert.deepEqual(main.direct,worker.direct);results.push(main);

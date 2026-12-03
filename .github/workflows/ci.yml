@@ -48,4 +48,4 @@ jobs:
         env:
           ORBIS_TEST: '1'
           # GitHub runners have no GPU; use Chromium's software renderer so WebGL tests can run.
-          ORBIS_TEST_BROWSER_ARGS: --enable-unsafe-swiftshader --use-angle=swiftshader
+          ORBIS_TEST_BROWSER_ARGS: --ignore-gpu-blocklist --enable-unsafe-swiftshader --use-angle=swiftshader
